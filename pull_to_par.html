@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pull to Par — MBA 651 Bond Valuation</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #080b14 0%, #0d1525 50%, #080f1e 100%);
+      font-family: 'DM Mono', 'Courier New', monospace;
+      color: #e2e8f0;
+      padding: 40px 32px;
+    }
+    .wrapper { max-width: 860px; margin: 0 auto; }
+
+    .badge {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 8px; display: inline-block;
+    }
+    h1 {
+      font-size: clamp(28px, 5vw, 42px); font-weight: 800; letter-spacing: -0.02em;
+      margin: 0 0 10px; line-height: 1.1;
+      background: linear-gradient(90deg, #f1f5f9 0%, #94a3b8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      color: #64748b; font-size: 14px; margin: 0 0 36px; max-width: 540px; line-height: 1.7;
+    }
+
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 36px; }
+    .card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px; padding: 16px 18px;
+    }
+    .card-value { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .card-label { color: #94a3b8; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+    .card-sub   { color: #475569; font-size: 11px; margin-top: 4px; }
+
+    .chart-box {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 16px; padding: 28px 24px;
+      margin-bottom: 28px;
+    }
+
+    .table-box {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px; overflow: hidden;
+      margin-bottom: 28px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr { background: rgba(59,130,246,0.12); }
+    th {
+      padding: 12px 16px; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    th:first-child { text-align: left; }
+    th:not(:first-child) { text-align: right; }
+    td { padding: 11px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    td:first-child { color: #64748b; text-align: left; }
+    td:not(:first-child) { text-align: right; font-weight: 500; }
+    .td-discount { color: #38bdf8; }
+    .td-par      { color: #94a3b8; }
+    .td-premium  { color: #f472b6; }
+    tbody tr:nth-child(odd) { background: rgba(255,255,255,0.01); }
+    tbody tr:last-child td { border-bottom: none; font-weight: 700; }
+
+    .callout {
+      background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(139,92,246,0.08));
+      border: 1px solid rgba(59,130,246,0.2);
+      border-radius: 12px; padding: 18px 22px;
+      display: flex; gap: 16px; align-items: flex-start;
+      margin-bottom: 40px;
+    }
+    .callout-icon { font-size: 20px; margin-top: 1px; flex-shrink: 0; }
+    .callout-title { color: #93c5fd; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+    .callout-body  { color: #94a3b8; font-size: 13px; line-height: 1.7; }
+    .hl-blue { color: #38bdf8; font-weight: 600; }
+
+    .footer { text-align: center; color: #334155; font-size: 11px; letter-spacing: 0.08em; padding-bottom: 20px; }
+
+    @media (max-width: 600px) {
+      body { padding: 24px 16px; }
+      .cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <div class="badge">MBA 651 · Bond Valuation</div>
+  <h1>Pull to Par</h1>
+  <p class="subtitle">
+    Bond prices converge to $1,000 face value at maturity regardless of coupon rate —
+    when required return r<sub>d</sub> = 10% stays constant.
+  </p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-value" style="color:#94a3b8">$1,000.00</div>
+      <div class="card-label">Convergence Point</div>
+      <div class="card-sub">All bonds meet at maturity</div>
+    </div>
+    <div class="card">
+      <div class="card-value" style="color:#38bdf8">+$184.34</div>
+      <div class="card-label">7% Discount Gain</div>
+      <div class="card-sub">Rise from $815.66 → $1,000</div>
+    </div>
+    <div class="card">
+      <div class="card-value" style="color:#f472b6">−$184.34</div>
+      <div class="card-label">13% Premium Loss</div>
+      <div class="card-sub">Fall from $1,184.34 → $1,000</div>
+    </div>
+  </div>
+
+  <div class="chart-box">
+    <canvas id="myChart"></canvas>
+  </div>
+
+  <div class="table-box">
+    <table>
+      <thead>
+        <tr>
+          <th>Years to Maturity</th>
+          <th>7% Coupon (Discount)</th>
+          <th>10% Coupon (Par)</th>
+          <th>13% Coupon (Premium)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>10</td><td class="td-discount">$815.66</td><td class="td-par">$1,000.00</td><td class="td-premium">$1,184.34</td></tr>
+        <tr><td>8</td> <td class="td-discount">$839.95</td><td class="td-par">$1,000.00</td><td class="td-premium">$1,160.05</td></tr>
+        <tr><td>6</td> <td class="td-discount">$869.34</td><td class="td-par">$1,000.00</td><td class="td-premium">$1,130.66</td></tr>
+        <tr><td>4</td> <td class="td-discount">$904.90</td><td class="td-par">$1,000.00</td><td class="td-premium">$1,095.10</td></tr>
+        <tr><td>2</td> <td class="td-discount">$947.93</td><td class="td-par">$1,000.00</td><td class="td-premium">$1,052.07</td></tr>
+        <tr><td>1</td> <td class="td-discount">$972.73</td><td class="td-par">$1,000.00</td><td class="td-premium">$1,027.27</td></tr>
+        <tr><td>0 (Maturity)</td><td class="td-discount">$1,000.00</td><td class="td-par">$1,000.00</td><td class="td-premium">$1,000.00</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <div class="callout-icon">💡</div>
+    <div>
+      <div class="callout-title">Key Insight — Duration Risk</div>
+      <p class="callout-body">
+        The further a bond is from maturity, the greater the price deviation from par.
+        A 7% bond with 10 years remaining trades at <span class="hl-blue">$815.66</span> —
+        but that same bond with only 1 year left trades at <span class="hl-blue">$972.73</span>.
+        Longer maturity = higher sensitivity to interest rate changes.
+        This is exactly the duration risk that brought down SVB.
+      </p>
+    </div>
+  </div>
+
+  <div class="footer">MBA 651 · Bond Valuation Case · Pull to Par Analysis</div>
+</div>
+
+<script>
+  const labels  = [10, 8, 6, 4, 2, 1, 0];
+  const discount = [815.66, 839.95, 869.34, 904.90, 947.93, 972.73, 1000.00];
+  const par      = [1000,   1000,   1000,   1000,   1000,   1000,   1000  ];
+  const premium  = [1184.34,1160.05,1130.66,1095.10,1052.07,1027.27,1000.00];
+
+  const fmt = v => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const ctx = document.getElementById("myChart").getContext("2d");
+
+  new Chart(ctx, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "7% Coupon (Discount)",
+          data: discount,
+          borderColor: "#38bdf8",
+          backgroundColor: "rgba(56,189,248,0.06)",
+          pointBackgroundColor: "#38bdf8",
+          pointBorderColor: "#38bdf8",
+          pointRadius: 6, pointHoverRadius: 9,
+          borderWidth: 2.5, tension: 0.35, fill: false,
+        },
+        {
+          label: "10% Coupon (Par)",
+          data: par,
+          borderColor: "#94a3b8",
+          backgroundColor: "transparent",
+          pointBackgroundColor: "#94a3b8",
+          pointBorderColor: "#94a3b8",
+          pointRadius: 5, pointHoverRadius: 8,
+          borderWidth: 2, borderDash: [6, 4], tension: 0, fill: false,
+        },
+        {
+          label: "13% Coupon (Premium)",
+          data: premium,
+          borderColor: "#f472b6",
+          backgroundColor: "rgba(244,114,182,0.06)",
+          pointBackgroundColor: "#f472b6",
+          pointBorderColor: "#f472b6",
+          pointRadius: 6, pointHoverRadius: 9,
+          borderWidth: 2.5, tension: 0.35, fill: false,
+        },
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: {
+            color: "#94a3b8",
+            font: { family: "'DM Mono', monospace", size: 12 },
+            padding: 24, usePointStyle: true, pointStyleWidth: 14,
+          }
+        },
+        tooltip: {
+          backgroundColor: "rgba(10,12,20,0.97)",
+          borderColor: "rgba(255,255,255,0.12)",
+          borderWidth: 1,
+          titleColor: "#94a3b8",
+          bodyColor: "#f1f5f9",
+          padding: 14,
+          titleFont: { family: "'DM Mono', monospace", size: 11 },
+          bodyFont: { family: "'DM Mono', monospace", size: 13 },
+          callbacks: {
+            title: items => items[0].label == 0 ? "At Maturity" : `${items[0].label} Years to Maturity`,
+            label: item => `  ${item.dataset.label}: ${fmt(item.raw)}`,
+            afterBody: items => {
+              if (items.length === 3) {
+                const spread = items[2].raw - items[0].raw;
+                return ["", `  Spread (premium − discount): ${fmt(spread)}`];
+              }
+              return [];
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          title: {
+            display: true, text: "Years to Maturity",
+            color: "#475569", font: { family: "'DM Mono', monospace", size: 11 },
+            padding: { top: 10 }
+          },
+          grid: { color: "rgba(255,255,255,0.04)" },
+          ticks: {
+            color: "#64748b", font: { family: "'DM Mono', monospace", size: 11 },
+            callback: (val, i) => labels[i] === 0 ? "Maturity" : `${labels[i]}yr`
+          }
+        },
+        y: {
+          min: 750, max: 1250,
+          title: {
+            display: true, text: "Bond Price ($)",
+            color: "#475569", font: { family: "'DM Mono', monospace", size: 11 },
+            padding: { bottom: 10 }
+          },
+          grid: { color: "rgba(255,255,255,0.04)" },
+          ticks: {
+            color: "#64748b", font: { family: "'DM Mono', monospace", size: 11 },
+            callback: v => "$" + v.toLocaleString()
+          }
+        }
+      }
+    },
+    plugins: [{
+      id: "parLine",
+      afterDraw(chart) {
+        const { ctx, scales: { x, y } } = chart;
+        const yPos = y.getPixelForValue(1000);
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = "rgba(148,163,184,0.25)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x.left, yPos);
+        ctx.lineTo(x.right, yPos);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "11px 'DM Mono', monospace";
+        ctx.textAlign = "right";
+        ctx.fillText("Par $1,000", x.right - 4, yPos - 6);
+        ctx.restore();
+      }
+    }]
+  });
+</script>
+</body>
+</html>
